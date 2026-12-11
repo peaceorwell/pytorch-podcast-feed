@@ -1,0 +1,219 @@
+1
+00:00:00,000 --> 00:00:07,713
+Ava: For a multimodal model, getting video, audio, and images into tensors is part of the input pipeline.
+Ava：对多模态模型来说，把视频、音频和图像转成张量是输入流程的一部分。
+
+2
+00:00:07,713 --> 00:00:16,238
+TorchCodec 1.0 makes PyTorch's media layer official, and it can encode tensor outputs back into media too.
+TorchCodec 1.0 让 PyTorch 的媒体处理层正式发布，也能把输出张量编码回媒体文件。
+
+3
+00:00:16,238 --> 00:00:23,911
+Brian: Its APIs had already been stable, and TorchCodec has been used in production for over two years.
+Brian：它的 API 早已稳定，TorchCodec 也已在生产环境中使用超过两年。
+
+4
+00:00:23,911 --> 00:00:33,772
+Hugging Face libraries use it for audio and video; vLLM uses it for video, audio, and images sent to multimodal models.
+Hugging Face 的库用它处理音视频；vLLM 用它处理送入多模态模型的视频、音频和图像。
+
+5
+00:00:33,772 --> 00:00:37,000
+Ava: Think of training videos in cloud storage.
+Ava：比如训练视频存放在云端。
+
+6
+00:00:37,000 --> 00:00:43,995
+VideoDecoder accepts a file-like object, so the pipeline can fetch only the parts it needs.
+VideoDecoder 接受类文件对象，因此流程可以只读取需要的部分。
+
+7
+00:00:43,995 --> 00:00:51,570
+It can retrieve frames by index or timestamp, and samplers can select random or regular clips.
+它能按索引或时间戳获取帧，采样器则能选取随机或定间隔的视频片段。
+
+8
+00:00:51,570 --> 00:00:56,615
+Brian: When VideoDecoder decodes on an NVIDIA GPU, it uses NVDEC.
+Brian：VideoDecoder 在 NVIDIA GPU 上解码时会使用 NVDEC。
+
+9
+00:00:56,615 --> 00:01:06,272
+That's dedicated hardware separate from the CUDA cores, so decoding can run alongside the model's GPU work.
+这是独立于 CUDA 核心的专用硬件，因此解码可以和模型的 GPU 计算同时进行。
+
+10
+00:01:06,272 --> 00:01:08,182
+Ava: That covers the video path.
+Ava：视频这条流程说清楚了。
+
+11
+00:01:08,182 --> 00:01:13,342
+What if an audio track needs resampling before it reaches the model?
+如果音轨在送入模型前需要重采样呢？
+
+12
+00:01:13,342 --> 00:01:20,504
+Brian: AudioDecoder handles formats supported by FFmpeg, including audio tracks in video files.
+Brian：AudioDecoder 支持 FFmpeg 支持的格式，包括视频文件中的音轨。
+
+13
+00:01:20,504 --> 00:01:25,469
+It can resample and change the channel count during decoding.
+它能在解码时重采样并调整声道数。
+
+14
+00:01:25,469 --> 00:01:30,540
+There's also a dedicated, faster WavDecoder for WAV files.
+WAV 文件还有专用且更快的 WavDecoder。
+
+15
+00:01:30,540 --> 00:01:37,227
+Ava: For images, get_image_metadata returns the format and dimensions without a full decode.
+Ava：对于图像，get_image_metadata 无需完整解码就能返回格式和尺寸。
+
+16
+00:01:37,227 --> 00:01:42,650
+A loader can use that information to filter or route images first.
+加载器可以先据此筛选图像或决定处理路径。
+
+17
+00:01:42,650 --> 00:01:46,420
+Brian: JPEG decoding can run on GPU with nvJPEG.
+Brian：JPEG 解码可以通过 nvJPEG 在 GPU 上运行。
+
+18
+00:01:46,420 --> 00:01:54,418
+On data-center GPUs such as A100 and H100, it can use dedicated JPEG decoding hardware.
+在 A100、H100 等数据中心 GPU 上，它还能使用专用的 JPEG 解码硬件。
+
+19
+00:01:54,418 --> 00:02:07,456
+For output, Encoder can add video frames and audio samples incrementally to encoded media, while JpegEncoder and PngEncoder handle images.
+输出方面，Encoder 可以逐步将视频帧和音频采样加入编码后的媒体文件；图像则由 JpegEncoder 和 PngEncoder 处理。
+
+20
+00:02:07,456 --> 00:02:15,592
+Ava: For deployment, pip install torchcodec works on Linux on x86 and aarch64, macOS, and Windows.
+Ava：部署时，在 x86 和 aarch64 架构的 Linux、macOS 及 Windows 上，都可以通过 pip install torchcodec 安装。
+
+21
+00:02:15,592 --> 00:02:24,690
+The Linux wheels include CUDA support, and TorchCodec supports system FFmpeg major versions 4 through 9.
+Linux 的预编译包包含 CUDA 支持，TorchCodec 也支持系统安装的 FFmpeg 4 至 9 主版本。
+
+22
+00:02:24,690 --> 00:02:30,726
+What changes when I need more control than VideoDecoder gives me?
+如果我需要比 VideoDecoder 更细的控制，该怎么办？
+
+23
+00:02:30,726 --> 00:02:33,942
+Brian: The low-level APIs expose three stages.
+Brian：底层 API 开放了三个阶段。
+
+24
+00:02:33,942 --> 00:02:38,064
+Demuxer reads compressed packets from a container.
+Demuxer 从容器中读取压缩数据包。
+
+25
+00:02:38,064 --> 00:02:43,589
+VideoPacketDecoder decompresses them into raw frames, often in YUV.
+VideoPacketDecoder 将它们解压为原始帧，通常是 YUV 格式。
+
+26
+00:02:43,589 --> 00:02:47,794
+ColorConverter turns those frames into RGB tensors.
+ColorConverter 将这些帧转换成 RGB 张量。
+
+27
+00:02:47,794 --> 00:02:54,740
+The high-level VideoDecoder runs those stages in sequence on the calling thread.
+高层的 VideoDecoder 会在调用线程上依次执行这三个阶段。
+
+28
+00:02:54,740 --> 00:02:59,902
+Ava: With separate objects, I can put those stages on separate threads.
+Ava：把它们拆成独立对象后，我就能让各阶段在不同线程上运行。
+
+29
+00:02:59,902 --> 00:03:05,962
+Each stage releases the GIL, so the threads can actually run in parallel.
+每个阶段都会释放 GIL，因此这些线程确实可以并行运行。
+
+30
+00:03:05,962 --> 00:03:14,537
+Brian: On CPU, overlapping decoding with color conversion is often noticeably faster than running them in sequence.
+Brian：在 CPU 上，让解码与色彩转换重叠执行，通常比依次执行快得明显。
+
+31
+00:03:14,537 --> 00:03:22,032
+On CUDA, separating demuxing may help more, since color conversion is comparatively cheap.
+在 CUDA 上，单独运行解复用可能更有帮助，因为色彩转换相对便宜。
+
+32
+00:03:22,032 --> 00:03:29,428
+Ava: I could also stop before RGB and access raw YUV planes without conversion or copying.
+Ava：我也可以在转换成 RGB 前停下，直接访问原始 YUV 平面，无需转换或复制。
+
+33
+00:03:29,428 --> 00:03:34,823
+For 10-bit HDR, they come out as uint16 with every bit intact.
+对于 10 位 HDR，输出采用 uint16 格式，所有位都完整保留。
+
+34
+00:03:34,823 --> 00:03:40,046
+That leaves room to fuse color conversion with resizing.
+这样还能把色彩转换和缩放合并处理。
+
+35
+00:03:40,046 --> 00:03:44,889
+Brian: One Demuxer can follow video and audio streams in a single pass.
+Brian：一个 Demuxer 就能在单次读取中跟踪视频流和音频流。
+
+36
+00:03:44,889 --> 00:03:52,833
+VideoPacketDecoder can also decode without a Demuxer if you supply codec parameters and packets yourself.
+如果自行提供编解码参数和数据包，VideoPacketDecoder 也能不经 Demuxer 直接解码。
+
+37
+00:03:52,833 --> 00:03:55,756
+Demuxer can read live streams too.
+Demuxer 还能读取直播流。
+
+38
+00:03:55,756 --> 00:03:58,234
+Ava: Those choices depend on the workload.
+Ava：具体怎么选，取决于工作负载。
+
+39
+00:03:58,234 --> 00:04:05,682
+The authors had a coding agent build a video decoding pipeline from scratch and hill-climb its throughput.
+作者让一个编程智能体从零搭建视频解码流程，并逐步调优吞吐量。
+
+40
+00:04:05,682 --> 00:04:17,264
+Brian: With the low-level APIs, that pipeline's throughput was 1.4-1.9x that of a simple baseline and up to 1.36x that of an equally tuned VideoDecoder.
+Brian：借助底层 API，这套流程的吞吐量达到简单基线的 1.4 至 1.9 倍，最高达到同等调优的 VideoDecoder 的 1.36 倍。
+
+41
+00:04:17,264 --> 00:04:21,368
+The authors say the best knobs differ by setup.
+作者表示，最佳调优参数因环境而异。
+
+42
+00:04:21,368 --> 00:04:25,593
+Ava: So the high-level decoders give us a direct path to tensors.
+Ava：所以，高层解码器能直接产出张量。
+
+43
+00:04:25,593 --> 00:04:32,422
+The low-level stages offer control over parallel work and raw data when a workload needs it.
+工作负载需要时，底层阶段则能让我们控制并行处理并访问原始数据。
+
+44
+00:04:32,422 --> 00:04:38,700
+Brian: And TorchCodec covers encoding as well as decoding. Thanks for listening.
+Brian：TorchCodec 既能解码，也能编码。感谢收听。

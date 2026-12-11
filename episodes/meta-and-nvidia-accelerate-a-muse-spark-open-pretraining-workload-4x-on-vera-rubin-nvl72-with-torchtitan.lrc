@@ -1,0 +1,95 @@
+[ti:TorchTitan’s 4x Muse Spark Open Pretraining Result]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: Meta and NVIDIA report up to 4x the per-GPU training throughput for a workload modeled on Muse Spark Open pretraining.
+[00:00.00]Ava：Meta 和 NVIDIA 报告称，在模拟 Muse Spark Open 预训练的工作负载中，单 GPU 训练吞吐量最高提升至 4 倍。
+[00:10.07]That's TorchTitan on one Vera Rubin NVL72 rack against an initial GB300 NVL72 baseline.
+[00:10.07]这是单机架 Vera Rubin NVL72 上的 TorchTitan，相比初始 GB300 NVL72 基线的结果。
+[00:17.50]For an MoE workload, the interesting part is how compute, token movement, and training state fit together.
+[00:17.50]对 MoE 工作负载来说，关键在于如何协调计算、token 传输和训练状态。
+[00:26.89]Brian: The result comes from short, steady-state runs on 64 GPUs, with a 32K sequence length and about 2.1M tokens per step.
+[00:26.89]Brian：结果来自 64 块 GPU 上的短时稳态测试，序列长度为 32K，每步约处理 2.1M 个 token。
+[00:36.86]Meta measured it on early-access Vera Rubin systems it was standing up.
+[00:36.86]Meta 在其部署中的早期试用版 Vera Rubin 系统上完成了测量。
+[00:43.25]Ava: There's a comparison detail I'd keep in view: the initial baseline used learned expert routing, while the optimized runs used force-balanced routing.
+[00:43.25]Ava：有个比较细节值得注意：初始基线采用学习式专家路由，优化后的测试则采用强制均衡路由。
+[00:53.07]How did the throughput change before the move to Vera Rubin?
+[00:53.07]迁移到 Vera Rubin 之前，吞吐量有何变化？
+[00:57.38]Brian: The starting point was an initial MXFP8 baseline on GB300 NVL72.
+[00:57.38]Brian：起点是 GB300 NVL72 上的初始 MXFP8 基线。
+[01:03.87]Co-optimizing TorchTitan for this workload doubled throughput on GB300 alone.
+[01:03.87]针对这一工作负载协同优化 TorchTitan 后，仅在 GB300 上吞吐量就翻了一番。
+[01:11.67]Further optimizations on Vera Rubin NVL72 added another 2x, for a combined 4x.
+[01:11.67]在 Vera Rubin NVL72 上进一步优化后，又提升了 2 倍，合计达到 4 倍。
+[01:19.93]Ava: That split fits the MoE workload.
+[01:19.93]Ava：这样的提升来源符合 MoE 工作负载的特点。
+[01:22.54]Each token uses selected experts, and those experts can sit on different GPUs.
+[01:22.54]每个 token 只使用选定的专家，而这些专家可能分布在不同 GPU 上。
+[01:28.71]The rack needs fast low-precision compute, but it also has to move tokens quickly between experts.
+[01:28.71]机架既需要快速低精度计算，也要在专家之间快速传输 token。
+[01:36.81]Brian: Vera Rubin NVL72 uses NVLink 6 to connect 72 Rubin GPUs and 36 Vera CPUs in one NVLink domain.
+[01:36.81]Brian：Vera Rubin NVL72 通过 NVLink 6，将 72 块 Rubin GPU 和 36 个 Vera CPU 连接在同一个 NVLink 域中。
+[01:47.35]The article gives 3.6 TB/s per GPU and 260 TB/s per rack.
+[01:47.35]文章给出的带宽是每块 GPU 3.6 TB/s、每机架 260 TB/s。
+[01:53.73]That all-to-all bandwidth helps keep expert dispatch off the critical path.
+[01:53.73]这样的全对全通信带宽有助于避免专家分发成为关键路径。
+[02:02.48]Ava: The training benchmark uses 64 of those GPUs.
+[02:02.48]Ava：训练基准测试使用了其中 64 块 GPU。
+[02:06.77]TorchTitan combines FSDP2 sharding, context parallelism, and expert parallelism in one recipe.
+[02:06.77]TorchTitan 在一套配置中结合了 FSDP2 分片、上下文并行和专家并行。
+[02:15.73]Context parallelism splits long sequences across GPUs, while expert parallelism spans all 64 GPUs.
+[02:15.73]上下文并行将长序列分到多块 GPU 上，专家并行则覆盖全部 64 块 GPU。
+[02:25.42]Brian: Then tokens need efficient dispatch as their routing changes.
+[02:25.42]Brian：随着路由变化，token 还需要高效分发。
+[02:29.71]Dist-MoE handles that with a dropless implementation and fused communication and compute kernels written in CuTe DSL.
+[02:29.71]Dist-MoE 通过不丢弃 token 的实现，以及用 CuTe DSL 编写的通信与计算融合内核来完成分发。
+[02:37.93]Dynamically packed activation buffers help process the routed tokens without dropping them.
+[02:37.93]动态打包的激活值缓冲区有助于处理路由后的 token，避免丢弃。
+[02:44.68]Ava: Memory is another part of the recipe.
+[02:44.68]Ava：内存也是这套配置的重要一环。
+[02:48.13]MXFP8 handles MoE experts and selected linear layers, with FP32 master weights to preserve accuracy.
+[02:48.13]MoE 专家和部分线性层使用 MXFP8，并保留 FP32 主权重以维持精度。
+[02:57.46]Optimizer state moves to CPU memory over NVLink-C2C, so the 816B-parameter model fits on a single rack.
+[02:57.46]优化器状态通过 NVLink-C2C 移至 CPU 内存，让 816B 参数的模型装进单个机架。
+[03:07.42]Brian: NVLink-C2C links each Vera CPU to its GPUs and has higher throughput than on GB300.
+[03:07.42]Brian：NVLink-C2C 将每个 Vera CPU 连接到其 GPU，吞吐量高于 GB300。
+[03:14.39]Activation offloading frees GPU memory and reduces recomputation in the backward pass.
+[03:14.39]激活值卸载可腾出 GPU 内存，并减少反向传播时的重新计算。
+[03:21.61]That link makes offloading fast enough to improve overall training throughput.
+[03:21.61]这条连接让卸载足够快，从而提升整体训练吞吐量。
+[03:28.15]The recipe also uses FlashAttention 4, with variable-length sequence support.
+[03:28.15]这套配置还使用了支持变长序列的 FlashAttention 4。
+[03:34.96]Ava: Under the single-rack, 64-GPU, 32K-sequence setup, MXFP8 reached up to 4x the per-GPU training throughput of the initial GB300 NVL72 baseline.
+[03:34.96]Ava：在单机架、64 块 GPU、32K 序列的配置下，MXFP8 的单 GPU 训练吞吐量最高达到初始 GB300 NVL72 基线的 4 倍。
+[03:49.33]BF16 reached about 3x.
+[03:49.33]BF16 达到约 3 倍。
+[03:51.55]Both figures are for the workload modeled on Muse Spark Open pretraining.
+[03:51.55]这两个数字均来自模拟 Muse Spark Open 预训练的工作负载。
+[03:59.29]Brian: The Dist-MoE microbenchmarks are separate.
+[03:59.29]Brian：Dist-MoE 的微基准测试是另一组测试。
+[04:04.29]With expert width 6,144, balanced routing, and 2,048 tokens per GPU, the 64-GPU training benchmark shows a 1.83x Vera Rubin speedup over GB300 for the BF16 kernel.
+[04:04.29]在专家宽度为 6,144、均衡路由、每块 GPU 处理 2,048 个 token 的条件下，64 块 GPU 的训练基准测试显示，Vera Rubin 上的 BF16 内核比 GB300 快 1.83 倍。
+[04:23.70]MXFP8 Mega shows 1.81x.
+[04:23.70]MXFP8 Mega 的结果是 1.81 倍。
+[04:26.78]Ava: And in the 16-GPU inference microbenchmark under those conditions, the BF16 kernel shows a 1.75x Vera Rubin speedup over GB300.
+[04:26.78]Ava：在相同条件下，16 块 GPU 的推理微基准测试显示，Vera Rubin 上的 BF16 内核比 GB300 快 1.75 倍。
+[04:37.18]Those are kernel results; they don't measure the same thing as the full pretraining throughput.
+[04:37.18]这些是内核测试结果，衡量的指标与完整预训练吞吐量不同。
+[04:45.30]Brian: The model weights and training code are openly available.
+[04:45.30]Brian：模型权重和训练代码已公开。
+[04:50.37]PyTorch and TorchTitan improvements from this work have landed upstream.
+[04:50.37]这项工作带来的 PyTorch 和 TorchTitan 改进已合入上游。
+[04:56.78]The two 816B benchmark recipes, one BF16 and one MXFP8 for 64 Vera Rubin GPUs, are still in a draft TorchTitan pull request.
+[04:56.78]两套面向 64 块 Vera Rubin GPU 的 816B 基准测试配置，一套 BF16、一套 MXFP8，仍处于 TorchTitan 拉取请求的草稿阶段。
+[05:08.16]Ava: Next, the team is extending the stack with async checkpointing, which saves checkpoints in the background without pausing training.
+[05:08.16]Ava：接下来，团队将为这套技术栈加入异步检查点功能，在后台保存检查点，无需暂停训练。
+[05:17.14]They've also implemented a strictly causal MXFP8 attention kernel for long-context training and are finishing the steps before release.
+[05:17.14]他们还实现了用于长上下文训练的严格因果 MXFP8 注意力内核，正完成发布前的最后步骤。
+[05:26.73]Brian: So the up-to-4x figure is per-GPU training throughput from a short, single-rack benchmark against the initial GB300 NVL72 baseline.
+[05:26.73]Brian：所以，最高 4 倍指的是短时单机架基准测试中，相比初始 GB300 NVL72 基线的单 GPU 训练吞吐量。
+[05:36.76]Software optimization and a routing change are part of that comparison.
+[05:36.76]这项比较也包含软件优化和路由方式的变化。
+[05:42.19]The software improvements are upstream, and the benchmark recipes are in draft.
+[05:42.19]软件改进已合入上游，基准测试配置仍是草稿。
+[05:48.23]Thanks for listening.
+[05:48.23]感谢收听。

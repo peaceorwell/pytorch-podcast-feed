@@ -1,0 +1,41 @@
+[ti:PyTorch Day China 2026: What’s on the Schedule]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: If you work on training or inference, PyTorch Day China 2026 puts several relevant topics on one schedule.
+[00:00.00]Ava：如果你从事训练或推理，PyTorch Day China 2026 的日程里有不少相关议题。
+[00:08.31]It’s happening on December 12 in Beijing.
+[00:08.31]活动将于12月12日在北京举行。
+[00:11.87]Brian: And registration is free.
+[00:11.87]Brian：而且可以免费报名。
+[00:14.15]Alibaba Cloud, AMD, and the PyTorch Foundation co-host the event.
+[00:14.15]活动由阿里云、AMD 和 PyTorch 基金会联合主办。
+[00:20.09]It brings together developers, researchers, engineers, and industry leaders.
+[00:20.09]开发者、研究人员、工程师和行业领袖将齐聚一堂。
+[00:27.39]Ava: The featured sessions caught my eye.
+[00:27.39]Ava：几场重点演讲吸引了我的注意。
+[00:30.74]One covers accelerating PyTorch on AMD GPUs with FlyDSL, presented by Xiaobing Zhang, Shijie Feng, and Xudong Yuan from AMD.
+[00:30.74]AMD 的 Xiaobing Zhang、Shijie Feng 和 Xudong Yuan 将介绍如何用 FlyDSL 加速 AMD GPU 上的 PyTorch。
+[00:42.64]Brian: Mooncake maintainer Teng Ma has a session on inference caching and agentic AI data infrastructure.
+[00:42.64]Brian：Mooncake 维护者 Teng Ma 将分享推理缓存和智能体 AI 数据基础设施。
+[00:49.26]That’s a different part of the inference stack.
+[00:49.26]这是推理技术栈的另一个环节。
+[00:52.78]Ava: There’s a training topic too.
+[00:52.78]Ava：也有关于训练的议题。
+[00:55.29]Ao Shen of Inferact has a session on bitwise-identical rollout and training across NVIDIA and AMD GPUs.
+[00:55.29]Inferact 的 Ao Shen 将介绍如何在 NVIDIA 和 AMD GPU 上实现逐位一致的 rollout 和训练。
+[01:04.53]Brian: And Hongbin Zhang and Yixuan Chen from the Institute of Software, Chinese Academy of Sciences, cover PyTorch on RISC-V.
+[01:04.53]Brian：中国科学院软件研究所的 Hongbin Zhang 和 Yixuan Chen 将介绍 RISC-V 上的 PyTorch。
+[01:13.62]Their session includes upstream support and deployment with RuyiAI.
+[01:13.62]他们还会讲到上游支持以及使用 RuyiAI 部署。
+[01:19.09]Ava: That mix spans training, inference, and hardware support. What else is on the agenda?
+[01:19.09]Ava：这些议题涵盖训练、推理和硬件支持。日程上还有什么？
+[01:25.49]Brian: The event also highlights post-training, inference optimization, responsible AI, and heterogeneous computing.
+[01:25.49]Brian：活动还聚焦后训练、推理优化、负责任的 AI 和异构计算。
+[01:32.87]Attendees can hear from project maintainers and exchange ideas with the open source community.
+[01:32.87]参会者可以聆听项目维护者的分享，并与开源社区交流。
+[01:39.59]Ava: So the useful details are December 12 in Beijing and free registration.
+[01:39.59]Ava：关键信息是：12月12日，北京，免费报名。
+[01:44.77]The featured talks give framework engineers several areas to explore, from GPU acceleration to RISC-V deployment.
+[01:44.77]从 GPU 加速到 RISC-V 部署，这些重点演讲为框架工程师提供了多个探索方向。
+[01:53.36]Brian: That’s the schedule preview for PyTorch Day China 2026. Thanks for listening.
+[01:53.36]Brian：以上就是 PyTorch Day China 2026 的日程预览。感谢收听。

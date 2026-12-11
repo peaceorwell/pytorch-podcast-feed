@@ -1,0 +1,63 @@
+[ti:On-Device AI at the ExecuTorch Hackathon]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: A scam warning during a live call, with the conversation kept on the phone, is a real test of on-device AI.
+[00:00.00]Ava：在通话中实时提醒诈骗风险，并让通话内容留在手机上，是真正考验端侧 AI 的场景。
+[00:07.55]That was one of the winning ideas at the ExecuTorch Hackathon.
+[00:07.55]这是 ExecuTorch 黑客松的获奖创意之一。
+[00:12.28]Brian: The 48-hour event took place October 17–18 at Founder’s Inc. in San Francisco.
+[00:12.28]Brian：这场为期 48 小时的活动于 10 月 17 日至 18 日在旧金山的 Founder’s Inc. 举行。
+[00:18.73]Teams built across Compute, Mobile + XR, and IoT, aiming for AI that runs efficiently, privately, and locally on real devices.
+[00:18.73]团队围绕 Compute、Mobile + XR 和 IoT 开发作品，目标是让 AI 在真实设备上高效、私密地本地运行。
+[00:29.50]Ava: June’s hackathon featured real-time AI apps on Snapdragon-powered mobile devices.
+[00:29.50]Ava：6 月的黑客松聚焦搭载 Snapdragon 的移动设备上的实时 AI 应用。
+[00:36.06]This time, the challenge expanded to more form factors.
+[00:36.06]这次，挑战扩展到了更多设备形态。
+[00:40.87]Brian: There were 199 registrations: 86 for Compute, 38 for Mobile + XR, and 75 for IoT.
+[00:40.87]Brian：共有 199 人报名：Compute 赛道 86 人，Mobile + XR 赛道 38 人，IoT 赛道 75 人。
+[00:48.13]Meta’s ExecuTorch team, Qualcomm, and the PyTorch Foundation supported the event.
+[00:48.13]Meta 的 ExecuTorch 团队、Qualcomm 和 PyTorch Foundation 为活动提供了支持。
+[00:55.40]ExecuTorch lets developers optimize and deploy PyTorch models across compute platforms, phones, XR headsets, and embedded systems.
+[00:55.40]ExecuTorch 让开发者能够优化 PyTorch 模型，并将其部署到计算平台、手机、XR 头显和嵌入式系统。
+[01:07.07]With Qualcomm’s QNN backend, teams could deploy models across Snapdragon platforms and use acceleration such as the Qualcomm Hexagon NPU.
+[01:07.07]借助 Qualcomm 的 QNN 后端，团队可以将模型部署到各类 Snapdragon 平台，并利用 Qualcomm Hexagon NPU 等硬件加速。
+[01:19.71]Ava: The Compute winner, MotionVitals AI, is an on-device clinical mobility measurement tool.
+[01:19.71]Ava：Compute 赛道的获胜作品 MotionVitals AI 是一款在设备端运行的临床活动能力测量工具。
+[01:26.36]Using a camera and Snapdragon device, it runs pose and movement-phase models through ExecuTorch on the Qualcomm Hexagon NPU.
+[01:26.36]它使用摄像头和 Snapdragon 设备，通过 ExecuTorch 在 Qualcomm Hexagon NPU 上运行姿态和动作阶段识别模型。
+[01:36.07]Brian: A rules engine converts the model results into repetitions, timings, and movement-quality flags.
+[01:36.07]Brian：规则引擎将模型结果转化为重复次数、耗时和动作质量标记。
+[01:43.50]The tool initially focuses on detecting muscle loss associated with GLP-1 medications.
+[01:43.50]这款工具最初聚焦检测与 GLP-1 药物相关的肌肉流失。
+[01:50.16]All processing stays on-device; no video is stored or transmitted.
+[01:50.16]所有处理都在设备端完成；视频既不存储，也不传输。
+[01:55.62]Ava: The Mobile + XR winner, Second-Ear, handles another sensitive input: live calls.
+[01:55.62]Ava：Mobile + XR 赛道的获胜作品 Second-Ear 处理另一种敏感输入：实时通话。
+[02:02.58]On a Samsung Galaxy S25 with Snapdragon 8 Elite, it analyzes call audio and transcripts using ExecuTorch and the Qualcomm Hexagon NPU.
+[02:02.58]它在搭载 Snapdragon 8 Elite 的 Samsung Galaxy S25 上，使用 ExecuTorch 和 Qualcomm Hexagon NPU 分析通话音频及转写文本。
+[02:14.59]Brian: It produces a scam-risk score every second, without cloud processing or text generation.
+[02:14.59]Brian：它每秒生成一次诈骗风险评分，无需云端处理或文本生成。
+[02:23.14]It can warn users, end high-risk calls, or require authorization before sensitive actions.
+[02:23.14]它可以提醒用户、挂断高风险电话，或要求用户在执行敏感操作前授权。
+[02:31.89]The team reported a 0.995 AUROC, a 1.8% false-positive rate, and approximately 215–423 ms of decision latency.
+[02:31.89]团队报告的 AUROC 为 0.995，误报率为 1.8%，决策延迟约为 215–423 毫秒。
+[02:42.93]Ava: The IoT winner, Venturo Home Mobility, brings local AI into home controls.
+[02:42.93]Ava：IoT 赛道的获胜作品 Venturo Home Mobility 将本地 AI 带入家居控制。
+[02:48.37]People can use voice commands and hand gestures for lighting, temperature, and television.
+[02:48.37]人们可以通过语音指令和手势控制照明、温度和电视。
+[02:54.98]That makes everyday controls more accessible to people who struggle with switches or remotes.
+[02:54.98]这让难以使用开关或遥控器的人更容易操作日常家居设备。
+[03:02.17]Brian: It runs on the Arduino VENTUNO Q. ExecuTorch powers hand tracking and gesture recognition on the Qualcomm Hexagon NPU, while on-device Whisper speech recognition handles “Hey Ardy” commands.
+[03:02.17]Brian：它运行在 Arduino VENTUNO Q 上。ExecuTorch 借助 Qualcomm Hexagon NPU 实现手部追踪和手势识别，设备端的 Whisper 语音识别则处理“Hey Ardy”指令。
+[03:15.83]A browser dashboard shows the home’s live status, but the AI needs no cloud connection or internet access.
+[03:15.83]浏览器仪表盘显示家中的实时状态，但 AI 无需云端连接或互联网接入。
+[03:23.80]Ava: There was also a robot dog running ExecuTorch on the Arduino VENTUNO Q, built with the Qualcomm QCS8275 platform.
+[03:23.80]Ava：现场还有一只在 Arduino VENTUNO Q 上运行 ExecuTorch 的机器狗，采用 Qualcomm QCS8275 平台。
+[03:33.31]At its public debut, it led participants through stretches and pushups.
+[03:33.31]公开亮相时，它带领参与者做拉伸和俯卧撑。
+[03:39.63]Brian: The three winners used local processing for mobility measurement, live scam detection, and home control.
+[03:39.63]Brian：三个获胜作品分别用本地处理实现活动能力测量、实时诈骗检测和家居控制。
+[03:47.49]Together, they show the PyTorch and ExecuTorch workflow across different device categories.
+[03:47.49]它们共同展示了 PyTorch 和 ExecuTorch 工作流程如何应用于不同类别的设备。
+[03:54.37]Thanks for listening.
+[03:54.37]感谢收听。

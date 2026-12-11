@@ -1,0 +1,137 @@
+[ti:TorchTLX: Architecture-Specific Kernels and Fusion in PyTorch]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: Suppose a new GPU has a faster way to run GEMM.
+[00:00.00]Ava：假设新 GPU 有更快的 GEMM 执行方式。
+[00:04.67]A model using torch.compile can benefit when TorchInductor selects that kernel.
+[00:04.67]使用 torch.compile 的模型会在 TorchInductor 选中该内核时受益。
+[00:12.52]TorchTLX also lets Inductor fuse nearby work. That's why TorchTLX matters.
+[00:12.52]TorchTLX 还让 Inductor 融合相邻计算。这就是 TorchTLX 的价值。
+[00:20.22]Brian: It brings architecture-specific TLX kernels and richer fusion into TorchInductor.
+[00:20.22]Brian：它为 TorchInductor 带来针对特定架构的 TLX 内核和更丰富的融合能力。
+[00:26.48]In the presented benchmarks, GEMM and attention templates show up to 1.2x speedups, while richer fusion shows up to 1.5x.
+[00:26.48]在展示的基准测试中，GEMM 和注意力模板最高提速 1.2 倍，更丰富的融合最高提速 1.5 倍。
+[00:35.83]Each “up to” figure is the maximum observed speedup for a single shape.
+[00:35.83]每个“最高”数字都是单个形状上观测到的最大加速比。
+[00:41.67]Ava: PT2 already optimizes the graph.
+[00:41.67]Ava：PT2 已经会优化计算图。
+[00:44.35]Why can't the generic Triton path handle every new GPU capability?
+[00:44.35]为什么通用 Triton 路径不能支持新 GPU 的所有能力？
+[00:50.23]Brian: Some architecture-specific capabilities aren't immediately available through generic Triton.
+[00:50.23]Brian：有些特定架构的能力无法立即通过通用 Triton 使用。
+[00:57.01]TLX is a low-level extension of Triton that lets kernel authors use them directly.
+[00:57.01]TLX 是 Triton 的底层扩展，让内核作者直接使用这些能力。
+[01:03.06]TorchTLX brings those kernels into PT2, while graph capture and most optimizations stay in Inductor.
+[01:03.06]TorchTLX 将这些内核引入 PT2，而计算图捕获和大部分优化仍由 Inductor 完成。
+[01:10.78]Ava: So where's the boundary? If every layer specializes, maintenance grows fast.
+[01:10.78]Ava：那边界在哪里？如果每一层都做专门适配，维护成本会迅速上升。
+[01:18.05]Brian: Specialization stays around performance-critical kernels, template hooks, and selected fusion or scheduling decisions.
+[01:18.05]Brian：专门适配集中在性能关键的内核、模板钩子，以及部分融合或调度决策上。
+[01:26.88]The overall compilation pipeline stays the same.
+[01:26.88]整体编译流程保持不变。
+[01:30.48]Reusable hooks can carry an optimization across workloads.
+[01:30.48]可复用的钩子能让同一项优化用于不同负载。
+[01:35.17]Ava: What does Inductor actually choose between?
+[01:35.17]Ava：Inductor 实际会在什么方案之间选择？
+[01:38.40]Brian: In allow mode, eligible TLX templates compete in autotuning with ATen library kernels and stock Triton candidates.
+[01:38.40]Brian：在 allow 模式下，符合条件的 TLX 模板会在自动调优中与 ATen 库内核和标准 Triton 候选方案竞争。
+[01:47.71]Eligibility depends on architecture, dtype, layout, alignment, and shape.
+[01:47.71]是否符合条件取决于架构、数据类型、布局、对齐方式和形状。
+[01:53.67]The templates cover GEMM and FlexAttention forward and backward on NVIDIA Hopper and Blackwell and AMD MI300X and MI350X.
+[01:53.67]这些模板涵盖 NVIDIA Hopper、Blackwell 及 AMD MI300X、MI350X 上的 GEMM 和 FlexAttention 前向、反向计算。
+[02:03.90]Ava: That sounds like template selection, rather than a new model API.
+[02:03.90]Ava：听起来这是模板选择，而不是新的模型 API。
+[02:08.87]What can a specialized template change inside a kernel?
+[02:08.87]专用模板能改变内核内部的什么？
+[02:13.42]Brian: On Hopper, a FlexAttention backward template combines dK and dV with dQ in one CTA per batch and head for short queries.
+[02:13.42]Brian：在 Hopper 上，针对短查询的 FlexAttention 反向模板会为每个批次和注意力头用一个 CTA 合并计算 dK、dV 和 dQ。
+[02:22.82]That avoids redundant K and V reads.
+[02:22.82]这样可以避免重复读取 K 和 V。
+[02:25.99]Ava: And there's an example for a newer AMD GPU too.
+[02:25.99]Ava：还有一个面向较新 AMD GPU 的例子。
+[02:31.31]Brian: On MI450X, a TLX FlashAttention kernel enters Inductor through existing FlexAttention template hooks.
+[02:31.31]Brian：在 MI450X 上，TLX FlashAttention 内核通过现有的 FlexAttention 模板钩子接入 Inductor。
+[02:40.03]It supports FP16 and BF16 forward attention with sparse masks and score modifications.
+[02:40.03]它支持带稀疏掩码和分数修改的 FP16、BF16 前向注意力计算。
+[02:47.81]Ava: The larger reported maximum comes from fusion.
+[02:47.81]Ava：报告中更高的最大加速比来自融合。
+[02:51.87]What's new beyond attaching a pointwise operation to GEMM?
+[02:51.87]除了在 GEMM 后接上逐元素运算，还有什么新做法？
+[02:57.35]Brian: A compute_epilogue hook lets Inductor generate fused computation while the TLX template controls SMEM staging, synchronization, and asynchronous stores.
+[02:57.35]Brian：compute_epilogue 钩子让 Inductor 生成融合计算，同时由 TLX 模板控制 SMEM 暂存、同步和异步写回。
+[03:09.11]On Blackwell, the article illustrates bias addition and ReLU after GEMM.
+[03:09.11]文章以 Blackwell 为例，展示了 GEMM 后的偏置相加和 ReLU。
+[03:14.68]A double-buffered SMEM pipeline lets the MMA pipeline advance without waiting for the full epilogue and output store.
+[03:14.68]双缓冲 SMEM 流水线让 MMA 流水线无需等待整个收尾计算和结果写回，就能继续推进。
+[03:24.08]Ava: So the compiler supplies the fused calculation, and the template controls its hardware schedule.
+[03:24.08]Ava：也就是说，编译器提供融合计算，模板控制它在硬件上的调度。
+[03:30.95]Can fusion also move a load earlier?
+[03:30.95]融合还能把数据加载提前吗？
+[03:33.88]Brian: Yes.
+[03:33.88]Brian：可以。
+[03:34.20]An optional hook in an MI350X warp-pipelined GEMM template prefetches an epilogue operand before the accumulator drain.
+[03:34.20]MI350X 上采用 warp 流水线的 GEMM 模板有一个可选钩子，能在累加器数据输出前预取收尾计算所需的操作数。
+[03:43.55]That overlaps global-memory latency with the remaining MFMA drain iterations.
+[03:43.55]这让全局内存延迟与剩余的 MFMA 数据输出迭代重叠。
+[03:49.95]Ava: The double-LayerNorm case is different.
+[03:49.95]Ava：双层 LayerNorm 的情况又不一样。
+[03:52.50]Its intermediate z is used both before and after the second row reduction.
+[03:52.50]它的中间结果 z 在第二次按行归约前后都要用到。
+[03:57.33]Keeping it close means holding it across that reduction.
+[03:57.33]要让它留在近端存储，就得跨过这次归约保留它。
+[04:01.34]Brian: TorchTLX can retain z in SMEM on NVIDIA or LDS on AMD, with CTA-level synchronization.
+[04:01.34]Brian：TorchTLX 可以通过 CTA 级同步，将 z 保留在 NVIDIA 的 SMEM 或 AMD 的 LDS 中。
+[04:11.39]For the illustrated H100 workload, that removes a 12 MiB global-memory write and a later 12 MiB read.
+[04:11.39]对于图示的 H100 负载，这省去了一次 12 MiB 的全局内存写入和随后一次 12 MiB 的读取。
+[04:23.20]Kernel time falls from 48.6 μs to 36.5 μs, a 1.33x speedup.
+[04:23.20]内核耗时从 48.6 μs 降至 36.5 μs，提速 1.33 倍。
+[04:30.44]Ava: That changes the lifetime of the data.
+[04:30.44]Ava：这改变了数据的存活时间。
+[04:33.27]How does a useful special case become a reusable compiler mechanism?
+[04:33.27]一个有用的特例，怎样变成可复用的编译器机制？
+[04:38.67]Brian: An MI350X addmm plus LayerNorm prototype computed partial normalization statistics in the GEMM epilogue.
+[04:38.67]Brian：MI350X 上的 addmm 加 LayerNorm 原型，在 GEMM 收尾阶段计算了部分归一化统计量。
+[04:46.82]It reached up to about 1.17x for that pattern.
+[04:46.82]针对这一计算模式，它最高提速约 1.17 倍。
+[04:50.43]Later work detects GEMM outputs feeding full-row sum or Welford reductions in Inductor Loop IR.
+[04:50.43]后续工作会在 Inductor Loop IR 中识别输出流向整行求和或 Welford 归约的 GEMM。
+[04:57.87]Regular GEMM templates can write the output and FP32 partial row statistics, then a generated consumer finishes the normalization.
+[04:57.87]常规 GEMM 模板可以写出结果和 FP32 行统计量的部分结果，再由自动生成的后续算子完成归一化。
+[05:08.42]Ava: A faster isolated GEMM isn't necessarily the best choice once other operations are fused.
+[05:08.42]Ava：单独运行更快的 GEMM，在融合其他运算后未必仍是最佳选择。
+[05:15.32]How does selection account for that?
+[05:15.32]选择机制如何考虑这一点？
+[05:18.46]Brian: On MI300X, allow mode can compare a fused TLX candidate with an unfused alternative without max_autotune.
+[05:18.46]Brian：在 MI300X 上，allow 模式无需 max_autotune，就能比较融合的 TLX 候选方案和未融合的方案。
+[05:30.43]For a DCN workload at K=256, selecting fused TLX instead of unfused hipBLASLt moves the reported result from 1.00x to 1.33x.
+[05:30.43]对于 K=256 的 DCN 负载，选择融合的 TLX 而非未融合的 hipBLASLt，报告的加速比从 1.00x 提升到 1.33x。
+[05:44.92]Ava: And when there's no fusion, a tiny benchmark lead could come from cache effects.
+[05:44.92]Ava：如果没有融合，基准测试中微小的领先也可能来自缓存效应。
+[05:50.84]Brian: For unfused GEMMs, TorchTLX re-benchmarks the leading TLX kernel against the vendor library under warm-cache conditions.
+[05:50.84]Brian：对于未融合的 GEMM，TorchTLX 会在热缓存条件下，重新测试领先的 TLX 内核与厂商库。
+[06:01.32]It selects TLX only if it's at least 3% faster.
+[06:01.32]只有 TLX 至少快 3%，才会选用它。
+[06:05.42]That margin applies only to unfused GEMMs, so it doesn't interfere with fusion-aware selection.
+[06:05.42]这个门槛只适用于未融合的 GEMM，不影响考虑融合的选择。
+[06:14.06]Ava: There's a correctness edge too.
+[06:14.06]Ava：还有一个正确性方面的边界情况。
+[06:16.18]An intermediate tensor may still be needed after the fused group.
+[06:16.18]融合组执行后，某个中间张量可能仍要使用。
+[06:20.97]Brian: On Hopper and Blackwell, TorchTLX rejects fusion into warp-specialized GEMMs if their asynchronous store path would leave that live intermediate unmaterialized.
+[06:20.97]Brian：在 Hopper 和 Blackwell 上，如果 warp 特化 GEMM 的异步存储路径会使这个仍需使用的中间张量无法物化，TorchTLX 就会拒绝将其融合进去。
+[06:31.85]Ava: To try it, do I need to edit the model?
+[06:31.85]Ava：要试用它，需要修改模型吗？
+[06:34.84]Brian: No. TorchTLX lives in fbtriton and works through existing torch.compile calls.
+[06:34.84]Brian：不用。TorchTLX 位于 fbtriton 中，通过现有的 torch.compile 调用工作。
+[06:42.98]Set TORCHINDUCTOR_TLX_MODE to allow for autotuning, or force to use TLX templates wherever they're eligible.
+[06:42.98]将 TORCHINDUCTOR_TLX_MODE 设为 allow 可进行自动调优；设为 force 则会在符合条件时使用 TLX 模板。
+[06:54.25]The article gives two setup paths: swap PyTorch's Triton for fbtriton, or keep stock Triton and install triton-utlx.
+[06:54.25]文章给出两种配置方式：将 PyTorch 的 Triton 换成 fbtriton，或保留原版 Triton 并安装 triton-utlx。
+[07:06.70]Ava: The reported speedups came from development builds at different stages.
+[07:06.70]Ava：报告的加速效果来自不同阶段的开发版本。
+[07:11.49]The listed hardware and software settings are representative, rather than exact reconstructions of every benchmark run.
+[07:11.49]列出的硬件和软件配置仅具代表性，并非每次基准测试的精确复现。
+[07:19.87]Brian: The useful idea is a narrow path for architecture-specific kernels and fusion, inside the existing compiler flow.
+[07:19.87]Brian：核心思路是在现有编译器流程中，为特定架构的内核和融合提供一条有限的路径。
+[07:28.14]Inductor can measure fused candidates and reject unsafe fusion. Thanks for listening.
+[07:28.14]Inductor 可以测量融合候选方案，并拒绝不安全的融合。感谢收听。

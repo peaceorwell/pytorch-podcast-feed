@@ -1,0 +1,69 @@
+[ti:PyTorch Projects in the Cloud Native AI Stack]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: At KubeCon + CloudNativeCon North America 2026 in Salt Lake City, the opening keynote said inference traffic across the industry had grown 4x in the previous eight months, and agents made up more than 70% of all inference traffic.
+[00:00.00]Ava：在盐湖城举行的 KubeCon + CloudNativeCon North America 2026 开幕主题演讲中，演讲者称过去八个月行业推理流量增长了 4 倍，其中智能体占比超过 70%。
+[00:17.36]That makes the infrastructure behind these workloads worth a closer look.
+[00:17.36]这让支撑这些工作负载的基础设施值得细看。
+[00:23.22]Brian: PyTorch Foundation projects were central to that discussion: PyTorch and DeepSpeed in Kubeflow's story, Ray through KubeRay, and vLLM alongside llm-d.
+[00:23.22]Brian：PyTorch 基金会的项目是讨论重点：Kubeflow 涉及 PyTorch 和 DeepSpeed，KubeRay 涉及 Ray，而 vLLM 与 llm-d 协同工作。
+[00:35.10]The common setting was Kubernetes.
+[00:35.10]它们都运行在 Kubernetes 上。
+[00:38.14]Ava: Kubeflow has officially graduated from the CNCF, its highest maturity level.
+[00:38.14]Ava：Kubeflow 已正式从 CNCF 毕业，达到其最高成熟度级别。
+[00:44.39]Since its 2017 launch, it's passed 500 million downloads and grown to nearly 9,000 contributors.
+[00:44.39]自 2017 年推出以来，它的下载量已超过 5 亿次，贡献者接近 9000 人。
+[00:52.28]Its Trainer covers distributed training and RL on Kubernetes, while Pipelines handles end-to-end workflows.
+[00:52.28]其 Trainer 支持在 Kubernetes 上进行分布式训练和强化学习，Pipelines 则管理端到端工作流。
+[01:01.43]Brian: The keynote gave two concrete links to PyTorch.
+[01:01.43]Brian：主题演讲举了两个与 PyTorch 相关的具体例子。
+[01:04.63]The communities brought TorchElastic to Kubernetes, helping make elastic distributed training a first-class support in PyTorch.
+[01:04.63]相关社区将 TorchElastic 引入 Kubernetes，推动弹性分布式训练成为 PyTorch 的原生能力。
+[01:13.27]That capability later became part of torchrun.
+[01:13.27]这项能力后来被纳入 torchrun。
+[01:16.40]NVIDIA's Run:ai team also built on Kubeflow Trainer alongside KAI Scheduler to gang-schedule PyTorchJobs and other distributed workloads with topology awareness, so leaders and workers start together on the same rack.
+[01:16.40]NVIDIA 的 Run:ai 团队还结合 Kubeflow Trainer 和 KAI Scheduler，按拓扑感知对 PyTorchJobs 等分布式工作负载进行成组调度，让主进程和工作进程在同一机架上同时启动。
+[01:31.52]Ava: A single RL workload can involve training, inference, sandboxes, and rollout agents, tied together by fast weight sync and constant data movement.
+[01:31.52]Ava：单个强化学习工作负载可能包含训练、推理、沙箱和负责采样的智能体，各环节靠快速同步权重和持续传输数据连接起来。
+[01:42.33]Each component can have its own failure handling, hardware requirements, and topology needs.
+[01:42.33]每个组件的故障处理方式、硬件要求和拓扑需求都可能不同。
+[01:49.14]If Kubernetes manages the cluster, what handles the workload inside it?
+[01:49.14]如果 Kubernetes 管理集群，谁来管理集群内的工作负载？
+[01:54.74]Brian: Ray is the workload runtime.
+[01:54.74]Brian：Ray 是工作负载运行时。
+[01:56.95]It schedules and coordinates processes, moves data, and handles failures, while Kubernetes manages the cluster.
+[01:56.95]Kubernetes 管理集群，而 Ray 调度和协调进程、传输数据并处理故障。
+[02:05.70]Robert Nishihara also announced that KubeRay is joining the CNCF as a sandbox project.
+[02:05.70]Robert Nishihara 还宣布，KubeRay 将作为沙箱项目加入 CNCF。
+[02:12.83]Ava: On the serving side, llm-d is a Kubernetes-native distributed inference framework.
+[02:12.83]Ava：在服务侧，llm-d 是一个 Kubernetes 原生分布式推理框架。
+[02:19.73]vLLM is its primary inference engine, and llm-d coordinates a fleet of vLLM instances across a cluster.
+[02:19.73]vLLM 是它的主要推理引擎，llm-d 则协调集群中的多个 vLLM 实例。
+[02:28.40]The conference demo put that setup under a fixed GPU footprint.
+[02:28.40]大会演示在固定的 GPU 资源规模下运行了这套方案。
+[02:34.06]Brian: The demo ran 1,000 Hermes agents on a fixed set of GPUs and increased throughput without growing the footprint.
+[02:34.06]Brian：演示用固定数量的 GPU 运行了 1000 个 Hermes 智能体，在不增加 GPU 的情况下提升了吞吐量。
+[02:41.83]It ran live at PyTorch Conference in October, and a clip was played during the KubeCon keynote.
+[02:41.83]演示曾于 10 月的 PyTorch Conference 现场运行，KubeCon 主题演讲播放了其中的片段。
+[02:48.83]Ava: There's also a bottleneck before a new vLLM pod is ready to serve.
+[02:48.83]Ava：新 vLLM Pod 准备好提供服务前，还有一个瓶颈。
+[02:53.87]GPU kernel compilation can take a large share of the cold start.
+[02:53.87]GPU 内核编译可能占据冷启动的大部分时间。
+[02:58.76]It repeats on every new pod and restart, even when the model weights are cached.
+[02:58.76]即使模型权重已缓存，每次新建或重启 Pod 时仍要重复编译。
+[03:05.21]Brian: The KServe-based approach captures compiled kernels during the first cold start, stores them as signed OCI artifacts, and caches them alongside the LLMInferenceService.
+[03:05.21]Brian：基于 KServe 的方案在首次冷启动时保存编译后的内核，将其存为签名 OCI 制品，并与 LLMInferenceService 一起缓存。
+[03:18.31]New pods load those kernels instead of recompiling them during scale-out.
+[03:18.31]扩容时，新 Pod 直接加载这些内核，无需重新编译。
+[03:24.00]In tests under burst traffic, vLLM pod readiness time fell by 30% to 70%, depending on model size and GPU type.
+[03:24.00]在突发流量测试中，vLLM Pod 的就绪时间缩短了 30% 至 70%，具体取决于模型大小和 GPU 类型。
+[03:33.00]Ava: Production experience feeds back into vLLM, too.
+[03:33.00]Ava：生产环境的经验也会反哺 vLLM。
+[03:37.09]Rita Zhang said CoreWeave contributes production hardening and API correctness fixes, drawing on its inference and RL workloads.
+[03:37.09]Rita Zhang 说，CoreWeave 根据其推理和强化学习工作负载的经验，贡献了生产环境稳定性改进和 API 正确性修复。
+[03:48.35]Brian: So Kubeflow helps deploy and schedule distributed PyTorch work, Ray coordinates complex RL workloads inside the cluster, and llm-d coordinates vLLM instances for inference.
+[03:48.35]Brian：因此，Kubeflow 帮助部署和调度分布式 PyTorch 工作负载，Ray 协调集群内复杂的强化学习工作负载，llm-d 则协调 vLLM 实例完成推理。
+[04:01.47]Across them, the article's theme is open projects sharing improvements upstream.
+[04:01.47]贯穿这些项目的文章主题是：开放项目将改进回馈上游。
+[04:07.58]Thanks for listening.
+[04:07.58]感谢收听。

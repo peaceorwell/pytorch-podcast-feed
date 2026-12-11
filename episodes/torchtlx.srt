@@ -1,0 +1,334 @@
+1
+00:00:00,000 --> 00:00:04,670
+Ava: Suppose a new GPU has a faster way to run GEMM.
+Ava：假设新 GPU 有更快的 GEMM 执行方式。
+
+2
+00:00:04,670 --> 00:00:12,519
+A model using torch.compile can benefit when TorchInductor selects that kernel.
+使用 torch.compile 的模型会在 TorchInductor 选中该内核时受益。
+
+3
+00:00:12,519 --> 00:00:20,222
+TorchTLX also lets Inductor fuse nearby work. That's why TorchTLX matters.
+TorchTLX 还让 Inductor 融合相邻计算。这就是 TorchTLX 的价值。
+
+4
+00:00:20,222 --> 00:00:26,481
+Brian: It brings architecture-specific TLX kernels and richer fusion into TorchInductor.
+Brian：它为 TorchInductor 带来针对特定架构的 TLX 内核和更丰富的融合能力。
+
+5
+00:00:26,481 --> 00:00:35,831
+In the presented benchmarks, GEMM and attention templates show up to 1.2x speedups, while richer fusion shows up to 1.5x.
+在展示的基准测试中，GEMM 和注意力模板最高提速 1.2 倍，更丰富的融合最高提速 1.5 倍。
+
+6
+00:00:35,831 --> 00:00:41,668
+Each “up to” figure is the maximum observed speedup for a single shape.
+每个“最高”数字都是单个形状上观测到的最大加速比。
+
+7
+00:00:41,668 --> 00:00:44,348
+Ava: PT2 already optimizes the graph.
+Ava：PT2 已经会优化计算图。
+
+8
+00:00:44,348 --> 00:00:50,226
+Why can't the generic Triton path handle every new GPU capability?
+为什么通用 Triton 路径不能支持新 GPU 的所有能力？
+
+9
+00:00:50,226 --> 00:00:57,011
+Brian: Some architecture-specific capabilities aren't immediately available through generic Triton.
+Brian：有些特定架构的能力无法立即通过通用 Triton 使用。
+
+10
+00:00:57,011 --> 00:01:03,059
+TLX is a low-level extension of Triton that lets kernel authors use them directly.
+TLX 是 Triton 的底层扩展，让内核作者直接使用这些能力。
+
+11
+00:01:03,059 --> 00:01:10,784
+TorchTLX brings those kernels into PT2, while graph capture and most optimizations stay in Inductor.
+TorchTLX 将这些内核引入 PT2，而计算图捕获和大部分优化仍由 Inductor 完成。
+
+12
+00:01:10,784 --> 00:01:18,046
+Ava: So where's the boundary? If every layer specializes, maintenance grows fast.
+Ava：那边界在哪里？如果每一层都做专门适配，维护成本会迅速上升。
+
+13
+00:01:18,046 --> 00:01:26,883
+Brian: Specialization stays around performance-critical kernels, template hooks, and selected fusion or scheduling decisions.
+Brian：专门适配集中在性能关键的内核、模板钩子，以及部分融合或调度决策上。
+
+14
+00:01:26,883 --> 00:01:30,478
+The overall compilation pipeline stays the same.
+整体编译流程保持不变。
+
+15
+00:01:30,478 --> 00:01:35,172
+Reusable hooks can carry an optimization across workloads.
+可复用的钩子能让同一项优化用于不同负载。
+
+16
+00:01:35,172 --> 00:01:38,402
+Ava: What does Inductor actually choose between?
+Ava：Inductor 实际会在什么方案之间选择？
+
+17
+00:01:38,402 --> 00:01:47,712
+Brian: In allow mode, eligible TLX templates compete in autotuning with ATen library kernels and stock Triton candidates.
+Brian：在 allow 模式下，符合条件的 TLX 模板会在自动调优中与 ATen 库内核和标准 Triton 候选方案竞争。
+
+18
+00:01:47,712 --> 00:01:53,673
+Eligibility depends on architecture, dtype, layout, alignment, and shape.
+是否符合条件取决于架构、数据类型、布局、对齐方式和形状。
+
+19
+00:01:53,673 --> 00:02:03,904
+The templates cover GEMM and FlexAttention forward and backward on NVIDIA Hopper and Blackwell and AMD MI300X and MI350X.
+这些模板涵盖 NVIDIA Hopper、Blackwell 及 AMD MI300X、MI350X 上的 GEMM 和 FlexAttention 前向、反向计算。
+
+20
+00:02:03,904 --> 00:02:08,870
+Ava: That sounds like template selection, rather than a new model API.
+Ava：听起来这是模板选择，而不是新的模型 API。
+
+21
+00:02:08,870 --> 00:02:13,422
+What can a specialized template change inside a kernel?
+专用模板能改变内核内部的什么？
+
+22
+00:02:13,422 --> 00:02:22,819
+Brian: On Hopper, a FlexAttention backward template combines dK and dV with dQ in one CTA per batch and head for short queries.
+Brian：在 Hopper 上，针对短查询的 FlexAttention 反向模板会为每个批次和注意力头用一个 CTA 合并计算 dK、dV 和 dQ。
+
+23
+00:02:22,819 --> 00:02:25,988
+That avoids redundant K and V reads.
+这样可以避免重复读取 K 和 V。
+
+24
+00:02:25,988 --> 00:02:31,306
+Ava: And there's an example for a newer AMD GPU too.
+Ava：还有一个面向较新 AMD GPU 的例子。
+
+25
+00:02:31,306 --> 00:02:40,030
+Brian: On MI450X, a TLX FlashAttention kernel enters Inductor through existing FlexAttention template hooks.
+Brian：在 MI450X 上，TLX FlashAttention 内核通过现有的 FlexAttention 模板钩子接入 Inductor。
+
+26
+00:02:40,030 --> 00:02:47,808
+It supports FP16 and BF16 forward attention with sparse masks and score modifications.
+它支持带稀疏掩码和分数修改的 FP16、BF16 前向注意力计算。
+
+27
+00:02:47,808 --> 00:02:51,874
+Ava: The larger reported maximum comes from fusion.
+Ava：报告中更高的最大加速比来自融合。
+
+28
+00:02:51,874 --> 00:02:57,350
+What's new beyond attaching a pointwise operation to GEMM?
+除了在 GEMM 后接上逐元素运算，还有什么新做法？
+
+29
+00:02:57,350 --> 00:03:09,107
+Brian: A compute_epilogue hook lets Inductor generate fused computation while the TLX template controls SMEM staging, synchronization, and asynchronous stores.
+Brian：compute_epilogue 钩子让 Inductor 生成融合计算，同时由 TLX 模板控制 SMEM 暂存、同步和异步写回。
+
+30
+00:03:09,107 --> 00:03:14,676
+On Blackwell, the article illustrates bias addition and ReLU after GEMM.
+文章以 Blackwell 为例，展示了 GEMM 后的偏置相加和 ReLU。
+
+31
+00:03:14,676 --> 00:03:24,076
+A double-buffered SMEM pipeline lets the MMA pipeline advance without waiting for the full epilogue and output store.
+双缓冲 SMEM 流水线让 MMA 流水线无需等待整个收尾计算和结果写回，就能继续推进。
+
+32
+00:03:24,076 --> 00:03:30,953
+Ava: So the compiler supplies the fused calculation, and the template controls its hardware schedule.
+Ava：也就是说，编译器提供融合计算，模板控制它在硬件上的调度。
+
+33
+00:03:30,953 --> 00:03:33,882
+Can fusion also move a load earlier?
+融合还能把数据加载提前吗？
+
+34
+00:03:33,882 --> 00:03:34,196
+Brian: Yes.
+Brian：可以。
+
+35
+00:03:34,196 --> 00:03:43,550
+An optional hook in an MI350X warp-pipelined GEMM template prefetches an epilogue operand before the accumulator drain.
+MI350X 上采用 warp 流水线的 GEMM 模板有一个可选钩子，能在累加器数据输出前预取收尾计算所需的操作数。
+
+36
+00:03:43,550 --> 00:03:49,952
+That overlaps global-memory latency with the remaining MFMA drain iterations.
+这让全局内存延迟与剩余的 MFMA 数据输出迭代重叠。
+
+37
+00:03:49,952 --> 00:03:52,500
+Ava: The double-LayerNorm case is different.
+Ava：双层 LayerNorm 的情况又不一样。
+
+38
+00:03:52,500 --> 00:03:57,334
+Its intermediate z is used both before and after the second row reduction.
+它的中间结果 z 在第二次按行归约前后都要用到。
+
+39
+00:03:57,334 --> 00:04:01,342
+Keeping it close means holding it across that reduction.
+要让它留在近端存储，就得跨过这次归约保留它。
+
+40
+00:04:01,342 --> 00:04:11,394
+Brian: TorchTLX can retain z in SMEM on NVIDIA or LDS on AMD, with CTA-level synchronization.
+Brian：TorchTLX 可以通过 CTA 级同步，将 z 保留在 NVIDIA 的 SMEM 或 AMD 的 LDS 中。
+
+41
+00:04:11,394 --> 00:04:23,198
+For the illustrated H100 workload, that removes a 12 MiB global-memory write and a later 12 MiB read.
+对于图示的 H100 负载，这省去了一次 12 MiB 的全局内存写入和随后一次 12 MiB 的读取。
+
+42
+00:04:23,198 --> 00:04:30,444
+Kernel time falls from 48.6 μs to 36.5 μs, a 1.33x speedup.
+内核耗时从 48.6 μs 降至 36.5 μs，提速 1.33 倍。
+
+43
+00:04:30,444 --> 00:04:33,266
+Ava: That changes the lifetime of the data.
+Ava：这改变了数据的存活时间。
+
+44
+00:04:33,266 --> 00:04:38,666
+How does a useful special case become a reusable compiler mechanism?
+一个有用的特例，怎样变成可复用的编译器机制？
+
+45
+00:04:38,666 --> 00:04:46,820
+Brian: An MI350X addmm plus LayerNorm prototype computed partial normalization statistics in the GEMM epilogue.
+Brian：MI350X 上的 addmm 加 LayerNorm 原型，在 GEMM 收尾阶段计算了部分归一化统计量。
+
+46
+00:04:46,820 --> 00:04:50,426
+It reached up to about 1.17x for that pattern.
+针对这一计算模式，它最高提速约 1.17 倍。
+
+47
+00:04:50,426 --> 00:04:57,874
+Later work detects GEMM outputs feeding full-row sum or Welford reductions in Inductor Loop IR.
+后续工作会在 Inductor Loop IR 中识别输出流向整行求和或 Welford 归约的 GEMM。
+
+48
+00:04:57,874 --> 00:05:08,416
+Regular GEMM templates can write the output and FP32 partial row statistics, then a generated consumer finishes the normalization.
+常规 GEMM 模板可以写出结果和 FP32 行统计量的部分结果，再由自动生成的后续算子完成归一化。
+
+49
+00:05:08,416 --> 00:05:15,320
+Ava: A faster isolated GEMM isn't necessarily the best choice once other operations are fused.
+Ava：单独运行更快的 GEMM，在融合其他运算后未必仍是最佳选择。
+
+50
+00:05:15,320 --> 00:05:18,462
+How does selection account for that?
+选择机制如何考虑这一点？
+
+51
+00:05:18,462 --> 00:05:30,435
+Brian: On MI300X, allow mode can compare a fused TLX candidate with an unfused alternative without max_autotune.
+Brian：在 MI300X 上，allow 模式无需 max_autotune，就能比较融合的 TLX 候选方案和未融合的方案。
+
+52
+00:05:30,435 --> 00:05:44,924
+For a DCN workload at K=256, selecting fused TLX instead of unfused hipBLASLt moves the reported result from 1.00x to 1.33x.
+对于 K=256 的 DCN 负载，选择融合的 TLX 而非未融合的 hipBLASLt，报告的加速比从 1.00x 提升到 1.33x。
+
+53
+00:05:44,924 --> 00:05:50,842
+Ava: And when there's no fusion, a tiny benchmark lead could come from cache effects.
+Ava：如果没有融合，基准测试中微小的领先也可能来自缓存效应。
+
+54
+00:05:50,842 --> 00:06:01,318
+Brian: For unfused GEMMs, TorchTLX re-benchmarks the leading TLX kernel against the vendor library under warm-cache conditions.
+Brian：对于未融合的 GEMM，TorchTLX 会在热缓存条件下，重新测试领先的 TLX 内核与厂商库。
+
+55
+00:06:01,318 --> 00:06:05,421
+It selects TLX only if it's at least 3% faster.
+只有 TLX 至少快 3%，才会选用它。
+
+56
+00:06:05,421 --> 00:06:14,064
+That margin applies only to unfused GEMMs, so it doesn't interfere with fusion-aware selection.
+这个门槛只适用于未融合的 GEMM，不影响考虑融合的选择。
+
+57
+00:06:14,064 --> 00:06:16,180
+Ava: There's a correctness edge too.
+Ava：还有一个正确性方面的边界情况。
+
+58
+00:06:16,180 --> 00:06:20,966
+An intermediate tensor may still be needed after the fused group.
+融合组执行后，某个中间张量可能仍要使用。
+
+59
+00:06:20,966 --> 00:06:31,852
+Brian: On Hopper and Blackwell, TorchTLX rejects fusion into warp-specialized GEMMs if their asynchronous store path would leave that live intermediate unmaterialized.
+Brian：在 Hopper 和 Blackwell 上，如果 warp 特化 GEMM 的异步存储路径会使这个仍需使用的中间张量无法物化，TorchTLX 就会拒绝将其融合进去。
+
+60
+00:06:31,852 --> 00:06:34,842
+Ava: To try it, do I need to edit the model?
+Ava：要试用它，需要修改模型吗？
+
+61
+00:06:34,842 --> 00:06:42,981
+Brian: No. TorchTLX lives in fbtriton and works through existing torch.compile calls.
+Brian：不用。TorchTLX 位于 fbtriton 中，通过现有的 torch.compile 调用工作。
+
+62
+00:06:42,981 --> 00:06:54,250
+Set TORCHINDUCTOR_TLX_MODE to allow for autotuning, or force to use TLX templates wherever they're eligible.
+将 TORCHINDUCTOR_TLX_MODE 设为 allow 可进行自动调优；设为 force 则会在符合条件时使用 TLX 模板。
+
+63
+00:06:54,250 --> 00:07:06,704
+The article gives two setup paths: swap PyTorch's Triton for fbtriton, or keep stock Triton and install triton-utlx.
+文章给出两种配置方式：将 PyTorch 的 Triton 换成 fbtriton，或保留原版 Triton 并安装 triton-utlx。
+
+64
+00:07:06,704 --> 00:07:11,493
+Ava: The reported speedups came from development builds at different stages.
+Ava：报告的加速效果来自不同阶段的开发版本。
+
+65
+00:07:11,493 --> 00:07:19,870
+The listed hardware and software settings are representative, rather than exact reconstructions of every benchmark run.
+列出的硬件和软件配置仅具代表性，并非每次基准测试的精确复现。
+
+66
+00:07:19,870 --> 00:07:28,143
+Brian: The useful idea is a narrow path for architecture-specific kernels and fusion, inside the existing compiler flow.
+Brian：核心思路是在现有编译器流程中，为特定架构的内核和融合提供一条有限的路径。
+
+67
+00:07:28,143 --> 00:07:34,716
+Inductor can measure fused candidates and reject unsafe fusion. Thanks for listening.
+Inductor 可以测量融合候选方案，并拒绝不安全的融合。感谢收听。

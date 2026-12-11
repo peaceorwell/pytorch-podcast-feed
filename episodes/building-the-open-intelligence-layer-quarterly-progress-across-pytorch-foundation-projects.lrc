@@ -1,0 +1,105 @@
+[ti:PyTorch Foundation: From Training to Model Loading]
+[ar:Ava & Brian]
+[al:PyTorch Blog Podcast]
+[00:00.00]Ava: Cold loading a 704 GB checkpoint across eight GPUs with vLLM dropped from over an hour with the 0.8 default loader to about 15 seconds with Safetensors' prefetch loader.
+[00:00.00]Ava：用 vLLM 在八张 GPU 上冷加载 704 GB 检查点，耗时从默认加载器 0.8 版的一个多小时，降至 Safetensors 预取加载器的约 15 秒。
+[00:14.56]Brian: That's one part of a wider PyTorch Foundation update.
+[00:14.56]Brian：这只是 PyTorch 基金会更广泛更新的一部分。
+[00:19.19]It covers Q3 engineering work across PyTorch, vLLM, DeepSpeed, Ray, Helion, and Safetensors, plus an October TorchTPU launch.
+[00:19.19]更新涵盖 PyTorch、vLLM、DeepSpeed、Ray、Helion 和 Safetensors 第三季度的工程进展，以及 10 月推出的 TorchTPU。
+[00:30.46]Ava: The core project shipped three releases in Q3, culminating in PyTorch 2.15.
+[00:30.46]Ava：PyTorch 核心项目在第三季度发布了三个版本，最终推出 PyTorch 2.15。
+[00:36.79]For a training stack, I'm interested in what changed in the compiler and distributed path.
+[00:36.79]对训练技术栈，我更关心编译器和分布式执行有什么变化。
+[00:44.73]Brian: The article reports performance and stability gains across torch.compile and the distributed execution stack.
+[00:44.73]Brian：文章指出，torch.compile 和分布式执行技术栈在性能与稳定性上都有提升。
+[00:52.40]Contributors also closed more than 3,000 open issues in a single month while reducing a long-standing TorchScript backlog.
+[00:52.40]贡献者还在单月关闭了 3000 多个未解决问题，并缩减了长期积压的 TorchScript 问题。
+[01:01.33]Ava: Hardware coverage moved too: initial enablement for NVIDIA Rubin architectures, experimental ROCm wheels for AMD platforms, and updates for Intel architectures.
+[01:01.33]Ava：硬件支持也在扩展：初步支持 NVIDIA Rubin 架构，推出面向 AMD 平台的实验性 ROCm 安装包，并更新了对 Intel 架构的支持。
+[01:13.77]Brian: ExecuTorch is also gaining traction in embedded and local deployments, while AOTInductor connects work between cloud servers and edge devices.
+[01:13.77]Brian：ExecuTorch 在嵌入式和本地部署中也越来越受关注，AOTInductor 则衔接了云端服务器和边缘设备的开发。
+[01:24.38]Serving has its own set of changes, starting with vLLM's engine.
+[01:24.38]推理服务方面也有变化，先从 vLLM 的引擎说起。
+[01:29.51]Ava: Model Runner V2 is now vLLM's only execution engine.
+[01:29.51]Ava：Model Runner V2 现已成为 vLLM 唯一的执行引擎。
+[01:34.35]Removing V1 deleted 37,000 lines, and v0.34 will be the first release without it.
+[01:34.35]移除 V1 删去了 3.7 万行代码，v0.34 将是首个不含 V1 的版本。
+[01:41.89]Does that also change how long-context requests use the KV cache?
+[01:41.89]这也会改变长上下文请求使用 KV 缓存的方式吗？
+[01:48.29]Brian: The KV cache layout is now standardized across attention types.
+[01:48.29]Brian：现在，不同注意力类型的 KV 缓存布局已统一。
+[01:53.50]vLLM also added native tiered KV cache offloading to CPU memory and disk, with Mooncake and LMCache integrations.
+[01:53.50]vLLM 还新增了原生分层 KV 缓存卸载，可卸载到 CPU 内存和磁盘，并集成 Mooncake 和 LMCache。
+[02:02.84]Speculative decoding is a first-class part of Model Runner V2.
+[02:02.84]推测解码已成为 Model Runner V2 的核心功能。
+[02:08.32]Ava: When a request keeps a long context, that cache has to live somewhere.
+[02:08.32]Ava：请求保留长上下文时，缓存总得有地方存放。
+[02:13.91]vLLM also offers a Rust frontend as an opt-in, drop-in replacement for the Python API server, and it's completed the first stage of its migration to the libtorch stable ABI.
+[02:13.91]vLLM 还提供可选的 Rust 前端，可直接替换 Python API 服务器；向 libtorch 稳定 ABI 迁移的第一阶段也已完成。
+[02:28.06]Brian: The hardware results have tight boundaries.
+[02:28.06]Brian：这些硬件测试结果有明确的适用范围。
+[02:31.92]In the three weeks after DeepSeek V4.1 Flash was released, vLLM improved its AgentX throughput by 5.3x on NVIDIA hardware under a 150 tokens/s per user constraint.
+[02:31.92]DeepSeek V4.1 Flash 发布后的三周内，在每位用户每秒 150 个 token 的限制下，vLLM 在 NVIDIA 硬件上的 AgentX 吞吐量提升了 5.3 倍。
+[02:46.53]On AMD Instinct MI355X, it matched NVIDIA HGX B300 throughput per GPU for Kimi K3 on AgentX.
+[02:46.53]在 AMD Instinct MI355X 上运行 Kimi K3 的 AgentX 工作负载时，其单 GPU 吞吐量与 NVIDIA HGX B300 持平。
+[02:55.12]Ava: And in October, vLLM TorchTPU launched with Google.
+[02:55.12]Ava：到了 10 月，vLLM 与 Google 联合推出了 TorchTPU。
+[02:59.38]It brings native PyTorch serving to TPUs with speculative decoding, prefix caching, KV cache offloading, and disaggregated serving.
+[02:59.38]它让 TPU 原生支持基于 PyTorch 的推理服务，并具备推测解码、前缀缓存、KV 缓存卸载和分离式服务能力。
+[03:10.67]Brian: DeepSpeed tackles a different bottleneck.
+[03:10.67]Brian：DeepSpeed 解决的是另一类瓶颈。
+[03:13.50]Its multi-tier offloading work targets optimizer states and activation memory for frontier model training.
+[03:13.50]它的多层卸载方案针对前沿模型训练中的优化器状态和激活值内存占用。
+[03:20.84]It also updated its hybrid engine to support transitions between distributed training and token sampling.
+[03:20.84]它还更新了混合引擎，支持在分布式训练和 token 采样之间切换。
+[03:28.46]Ava: DeepSpeed established Apple Metal continuous integration, revived NPU testing, and onboarded Kunlunxin hardware.
+[03:28.46]Ava：DeepSpeed 建立了 Apple Metal 持续集成，恢复了 NPU 测试，并接入昆仑芯硬件。
+[03:36.63]Ray's work shifts the focus from a training process to reliability across large clusters.
+[03:36.63]Ray 的工作将重点从单个训练进程转向大型集群的可靠性。
+[03:43.48]Brian: The team hardened Ray on 10,000-node clusters.
+[03:43.48]Brian：团队增强了 Ray 在一万个节点的集群上的稳定性。
+[03:47.30]Ray Serve LLM and Ray Data LLM reached general availability, providing stable APIs for online serving and batch inference.
+[03:47.30]Ray Serve LLM 和 Ray Data LLM 已正式发布，为在线推理服务和批量推理提供稳定的 API。
+[03:57.77]Ava: NVIDIA's Nemotron 3 Ultra uses Ray to coordinate reinforcement learning across more than 3,000 GPUs.
+[03:57.77]Ava：NVIDIA 的 Nemotron 3 Ultra 使用 Ray 协调 3000 多张 GPU 上的强化学习。
+[04:05.20]For agent workloads, I'm also interested in the new sandboxes: model-generated code can run in isolated environments alongside training and inference workers.
+[04:05.20]对于智能体工作负载，我也关注新的沙箱：模型生成的代码可在隔离环境中运行，与训练和推理工作进程并行。
+[04:17.30]Brian: Those native sandboxes are experimental, developed with Google and built on gVisor.
+[04:17.30]Brian：这些原生沙箱仍处于实验阶段，由团队与 Google 合作开发，基于 gVisor 构建。
+[04:23.34]Teams can schedule them using the same Ray primitives.
+[04:23.34]团队可以用相同的 Ray 原语调度沙箱。
+[04:27.28]The launch demonstrated scaling to 100,000 sandboxes in 20 seconds across thousands of Google Kubernetes Engine nodes.
+[04:27.28]发布演示中，系统在数千个 Google Kubernetes Engine 节点上，20 秒内扩展到了 10 万个沙箱。
+[04:36.22]Ava: At kernel level, Helion added a CuTe DSL backend for NVIDIA Blackwell and a Pallas backend for Google TPUs.
+[04:36.22]Ava：在内核层面，Helion 新增了面向 NVIDIA Blackwell 的 CuTe DSL 后端，以及面向 Google TPU 的 Pallas 后端。
+[04:44.85]Did one kernel source perform competitively on both?
+[04:44.85]同一份内核源码在两种硬件上都有竞争力吗？
+[04:49.39]Brian: From a single kernel source, Helion outpaced cuDNN FlashAttention 4 and FlexAttention on Blackwell, and exceeded Tokamax performance on TPU hardware.
+[04:49.39]Brian：凭借同一份内核源码，Helion 在 Blackwell 上超越了 cuDNN FlashAttention 4 和 FlexAttention，在 TPU 上也超过了 Tokamax。
+[05:00.54]Its Megakernel compiler also fuses separate operations and overlaps computation with weight loading.
+[05:00.54]它的 Megakernel 编译器还能融合独立操作，让计算与权重加载重叠进行。
+[05:08.02]The first production Megakernel runs in Spark Open Release through SGLang.
+[05:08.02]首个投入生产的 Megakernel 通过 SGLang 运行于 Spark Open Release。
+[05:13.91]Ava: Then Safetensors addresses another wait: moving weights from disk to GPU.
+[05:13.91]Ava：接下来，Safetensors 要缩短另一段等待：把权重从磁盘搬到 GPU。
+[05:20.02]Its prefetch API reads a checkpoint and copies it to a CUDA device in the background.
+[05:20.02]它的预取 API 在后台读取检查点，并将其复制到 CUDA 设备。
+[05:27.14]As tensors arrive, the framework gets zero-copy views.
+[05:27.14]张量到达后，框架可获得零拷贝视图。
+[05:32.02]Brian: The prefetch plan lets each process request only the tensors or rows it needs.
+[05:32.02]Brian：预取计划让每个进程只请求自己需要的张量或行。
+[05:37.79]Anything left out isn't read or allocated.
+[05:37.79]未请求的部分不会被读取，也不会分配内存。
+[05:40.90]That's useful for tensor-parallel serving, where each GPU holds only its share of the model.
+[05:40.90]这对张量并行推理服务很有用，因为每张 GPU 只保存模型的一部分。
+[05:48.06]Ava: The cold-load result we opened with used a 704 GB checkpoint served across eight GPUs with vLLM.
+[05:48.06]Ava：开头提到的冷加载测试，使用 vLLM 在八张 GPU 上加载了 704 GB 的检查点。
+[05:55.74]Load time went from over an hour with the 0.8 default loader to about 15 seconds.
+[05:55.74]加载时间从默认加载器 0.8 版的一个多小时，降到了约 15 秒。
+[06:02.22]The prefetch loader is available in the 0.9 release candidates for PyTorch on Linux.
+[06:02.22]预取加载器已在面向 Linux 版 PyTorch 的 0.9 候选版本中提供。
+[06:09.29]Brian: So the takeaways span compiler and distributed execution, serving engines and cache placement, training memory, cluster reliability, portable kernels, and model loading.
+[06:09.29]Brian：这些进展涵盖编译器与分布式执行、推理引擎与缓存存放、训练内存、集群可靠性、跨平台内核，以及模型加载。
+[06:21.01]Thanks for listening.
+[06:21.01]感谢收听。
